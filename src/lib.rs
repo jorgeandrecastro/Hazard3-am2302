@@ -1,5 +1,4 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// GPL-2.0-or-later
 
 #![no_std]
 #![forbid(unsafe_code)]

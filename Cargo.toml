@@ -1,9 +1,9 @@
 [package]
 name          = "embassy-am2302"
-version       = "0.6.1"
+version       = "0.7.0"
 edition       = "2024"
 authors       = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
-license       = "GPL-2.0-or-later"
+license       = "MIT OR Apache-2.0"
 description   = "Driver async no_std pour le capteur AM2302 (DHT22), basé sur Embassy."
 repository    = "https://github.com/jorgeandrecastro/embassy-am2302"
 documentation = "https://docs.rs/embassy-am2302"
@@ -25,7 +25,7 @@ path = "src/lib.rs"
 [dependencies]
 embassy-time  = "0.5" 
 embassy-sync  = "0.8"
-embedded-hal  ="1.0"    # uniquement pour les traits InputPin/OutputPin
+embedded-hal  = "1.0"    
 
 
 [profile.release]

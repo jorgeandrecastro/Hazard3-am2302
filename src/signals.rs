@@ -1,5 +1,4 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// GPL-2.0-or-later
 
 //! Signal global portant la dernière mesure publiée par [`crate::am2302_read`].
 //!

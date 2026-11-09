@@ -1,8 +1,8 @@
-# embassy-am2302 (v0.6.1) 🦅
+# embassy-am2302 (v0.7.0) 🦅
 
 [![Crates.io](https://img.shields.io/crates/v/embassy-am2302.svg)](https://crates.io/crates/embassy-am2302)
 [![Documentation](https://docs.rs/embassy-am2302/badge.svg)](https://docs.rs/embassy-am2302)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](https://opensource.org/licenses/GPL-2.0-or-later)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
 Driver async no_std pour le capteur de température et d'humidité AM2302 (DHT22).
 
@@ -45,8 +45,11 @@ Suppression des plages de versions larges afin d’éviter le dependency hell
 ## Fonctionnalités
 
 - **Async Natif** : Entièrement non-bloquant via embassy-time.
+
 - **Calibration RP2350** : Testé et validé sur Pico 2 avec des seuils adaptés à la vitesse du processeur.
+
 - **Découplage Inter-tâches** : Module signals intégré pour une communication thread-safe entre vos tâches.
+
 - **Zéro Allocation** : Idéal pour les systèmes bare-metal .
 
 ----
@@ -55,7 +58,7 @@ Suppression des plages de versions larges afin d’éviter le dependency hell
 
 ```toml
 [dependencies]
-embassy-am2302 = "0.6.1"
+embassy-am2302 = "0.7.0"
 embassy-time  = "0.5" 
 embassy-sync  = "0.8" 
 embedded-hal  = "1.0"  
@@ -146,16 +149,20 @@ Pour éviter les erreurs 999.0 (Sensor Error), respectez scrupuleusement ce mont
 L'utilisation du ENV_SIGNAL intégré permet un découplage total :
 
 - Votre tâche de lecture gère le timing critique du capteur.
+
 - Votre tâche d'affichage (ou de log) réagit instantanément dès qu'une donnée est disponible.
+
 - Aucune variable globale risquée (`static mut`), tout passe par un Signal sécurisé par section critique.
 
 ----
 
-## Licence
+## 🛡️ License
 
-Ce projet est distribué sous licence GPL-2.0-or-later.
+Sous licence au choix :
 
-Voir le fichier LICENSE pour les détails.
+  - Licence MIT (http://opensource.org/licenses/MIT)
+
+  - Licence Apache, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
 ----
 
