@@ -1,56 +1,43 @@
-# embassy-am2302 (v0.7.0) 🦅
+# embassy-am2302 (v0.8.0) 🦅
 
 [![Crates.io](https://img.shields.io/crates/v/embassy-am2302.svg)](https://crates.io/crates/embassy-am2302)
 [![Documentation](https://docs.rs/embassy-am2302/badge.svg)](https://docs.rs/embassy-am2302)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
-Driver async no_std pour le capteur de température et d'humidité AM2302 (DHT22).
+Async `no_std` driver for the AM2302 (DHT22) temperature and humidity sensor.
 
-Conçu spécifiquement pour l'écosystème Embassy (embassy-time, embassy-sync).
+Designed for the Embassy ecosystem (embassy-time and embassy-sync), with support
+for RP2350 RISC-V backends.
 
-## ⚠️ VERSIONS DÉPRÉCIÉES
+## ⚠️ Deprecated versions
 
-**Les versions 0.1.x, 0.2.x, 0.3.x et 0.4.x sont DÉPRÉCIÉES et ne doivent plus être utilisées.**
+**Versions 0.1.x, 0.2.x, 0.3.x and 0.4.x are deprecated and should no longer be used.**
 
-Ces versions anciennes souffrent de :
-- Conflits de structures EnvData inter-tâches
-- Problèmes de typages critiques
-- Incompatibilités avec le système de signaux
-- Comportements instables en async
-
----
-
-# 🔄 Fixed
-
-**Version actuelle conseillée : v0.6.1**
-
-Dépendances désormais fixées pour une meilleure stabilité
-Amélioration notable par rapport à la version v0.5.2, notamment sur l’écosystème Embassy (embassy-time, embassy-sync)
-Suppression des plages de versions larges afin d’éviter le dependency hell
+These older versions suffer from:
+- Inter-task `EnvData` structure conflicts
+- Critical typing issues
+- Signal system incompatibilities
+- Unstable async behavior
 
 ---
 
 ## 📝 Changelog
 
-Pour voir l'historique complet des changements, des améliorations et des corrections apportées au projet, consultez le fichier [CHANGELOG.md](CHANGELOG.md).
-
-**Version actuelle** : v0.6.1 
-
-Dépendances désormais fixées pour une meilleure stabilité
-Amélioration notable par rapport à la version v0.5.2, notamment sur l’écosystème Embassy (embassy-time, embassy-sync)
-Suppression des plages de versions larges afin d’éviter le dependency hell
+See [CHANGELOG.md](CHANGELOG.md) for the history of changes, improvements and fixes.
 
 ----
 
-## Fonctionnalités
+## Features
 
-- **Async Natif** : Entièrement non-bloquant via embassy-time.
+- **Async API**: Uses Embassy time for the start signal; sensor pulses are read by polling.
 
-- **Calibration RP2350** : Testé et validé sur Pico 2 avec des seuils adaptés à la vitesse du processeur.
+- **RP2350 calibration**: Thresholds adapted to processor speed, including for Pico 2.
 
-- **Découplage Inter-tâches** : Module signals intégré pour une communication thread-safe entre vos tâches.
+- **Inter-task decoupling**: Built-in signals module for thread-safe communication between tasks.
 
-- **Zéro Allocation** : Idéal pour les systèmes bare-metal .
+- **Zero allocation**: Suitable for bare-metal systems.
+
+- **RISC-V support**: Optional Embassy backends for RP2350 Hazard3.
 
 ----
 
@@ -58,29 +45,41 @@ Suppression des plages de versions larges afin d’éviter le dependency hell
 
 ```toml
 [dependencies]
-embassy-am2302 = "0.7.0"
+embassy-am2302 = "0.8.0"
 embassy-time  = "0.5" 
 embassy-sync  = "0.8" 
 embedded-hal  = "1.0"  
 ```
+
+The default features use the upstream Embassy time and sync backends. For
+RP2350 RISC-V, disable the defaults and select the RISC-V backends instead:
+
+```toml
+[dependencies]
+embassy-am2302 = { version = "0.8.0", default-features = false, features = ["time-riscv", "sync-riscv"] }
+```
+
+Select one time backend and one sync backend; do not enable an upstream
+backend together with its RISC-V counterpart.
 ----
 
-## Constantes de seuil (Calibration)
+## Threshold constants (calibration)
 
-Le DHT22 mesure la durée des impulsions. La vitesse du processeur influence le comptage. Voici les valeurs validées :
+The DHT22 encodes data using pulse durations. Processor speed and the execution
+environment influence the loop count, so calibrate the threshold for your setup:
 
-| Constante | Carte | Fréquence | Seuil Recommandé |
+| Constant | Board | Frequency | Threshold |
 |-----------|-------|-----------|-----------------|
-| `PICO2_BIT_THRESHOLD` | Raspberry Pi Pico 2 | 150 MHz | 120 (Validé) |
-| `PICO_BIT_THRESHOLD` | Raspberry Pi Pico | 125 MHz | 40 |
+| `PICO2_BIT_THRESHOLD` | Raspberry Pi Pico 2 | 150 MHz | 40 |
+| `PICO_BIT_THRESHOLD` | Raspberry Pi Pico | 125 MHz | 33 |
 
-**Note** : Si vous utilisez des câbles longs, privilégiez un seuil plus élevé.
+**Note**: Longer cables may require a higher threshold.
 
 ---
 
-## Exemple Complet : Intégration  (LCD + Capteur)
+## Complete example: LCD and sensor integration
 
-**Voici comment orchestrer le capteur et un écran LCD HD44780 en utilisant le multitâche Embassy.**
+The following example coordinates the sensor and an HD44780 LCD using Embassy tasks.
 
 ```rust
 #![no_std]
@@ -94,14 +93,14 @@ use hd44780_i2c_nostd::LcdI2c;
 use core::fmt::Write;
 use heapless::String;
 
-// Utilisation du driver et du signal global
+// Use the driver and the global signal
 use embassy_am2302::{am2302_read, EnvData};
 use embassy_am2302::signals::ENV_SIGNAL;
 
 #[embassy_executor::task]
 async fn sensor_task(mut pin: Flex<'static>) {
     loop {
-        // Seuil 120 optimisé pour la vitesse de la Pico 2
+        // Example threshold; calibrate it for your setup
         match am2302_read(&mut pin, 120).await { 
             Ok(data) => ENV_SIGNAL.signal(data),
             Err(_)   => ENV_SIGNAL.signal(EnvData { temp: 999.0, hum: 0.0 }),
@@ -117,7 +116,7 @@ async fn display_task(mut lcd: LcdI2c<I2c<'static, embassy_rp::peripherals::I2C0
     lcd.set_backlight(true).ok();
 
     loop {
-        let data = ENV_SIGNAL.wait().await; // Attend la mesure de sensor_task
+        let data = ENV_SIGNAL.wait().await; // Wait for a measurement from sensor_task
         let _ = lcd.clear(&mut delay).await;
         
         let mut s: String<16> = String::new();
@@ -133,36 +132,53 @@ async fn display_task(mut lcd: LcdI2c<I2c<'static, embassy_rp::peripherals::I2C0
 ```
 ---
 
-## Schéma de Câblage (exemple RP2350a)
+## Wiring (RP2350a example)
 
-Pour éviter les erreurs 999.0 (Sensor Error), respectez scrupuleusement ce montage :
+To avoid sensor errors (represented by 999.0 in the example), use the following wiring:
 
-- **VCC** :3.3V (recommandé)
-- **DATA** : Pin GP22 (Pin 29 physique).
-- **GND** : Masse commune.
-- **PULL-UP** : Ajoutez une résistance physique de 4.7kΩ entre DATA et 3.3V.
+- **VCC**: 3.3V (recommended).
+- **DATA**: GP22 (physical pin 29).
+- **GND**: Common ground.
+- **PULL-UP**: Add a physical 4.7kΩ resistor between DATA and 3.3V.
 
 ---
 
-## Pourquoi cette architecture ?
+## Why this architecture?
 
-L'utilisation du ENV_SIGNAL intégré permet un découplage total :
+The built-in `ENV_SIGNAL` decouples tasks:
 
-- Votre tâche de lecture gère le timing critique du capteur.
+- The reading task handles the sensor's critical timing.
 
-- Votre tâche d'affichage (ou de log) réagit instantanément dès qu'une donnée est disponible.
+- The display or logging task reacts when data becomes available.
 
-- Aucune variable globale risquée (`static mut`), tout passe par un Signal sécurisé par section critique.
+- No risky global variables (`static mut`): data passes through a critical-section-protected signal.
 
 ----
 
+## Build targets
+
+RISC-V RP2350:
+
+```sh
+cargo check \
+  --target riscv32imac-unknown-none-elf \
+  --no-default-features \
+  --features time-riscv,sync-riscv
+```
+
+ARM Cortex-M:
+
+```sh
+cargo check --target thumbv7em-none-eabihf
+```
+
 ## 🛡️ License
 
-Sous licence au choix :
+Licensed under either:
 
-  - Licence MIT (http://opensource.org/licenses/MIT)
+  - MIT license (http://opensource.org/licenses/MIT)
 
-  - Licence Apache, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+  - Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
 ----
 

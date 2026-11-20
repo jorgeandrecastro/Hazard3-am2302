@@ -1,113 +1,114 @@
 # Changelog
 
-Tous les changements notables de ce projet sont documentés dans ce fichier.
+All notable changes to this project are documented in this file.
 
-Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-et ce projet adhère à [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0]
+
+### Added
+
+- Support for RP2350 Hazard3 RISC-V through the `time-riscv` and `sync-riscv` features.
+- Feature selection for upstream Embassy time and sync backends.
 
 ## [0.6.1] - 2026-05-02
 
-## Security
+### Security
 
-- **VCC** :3.3V (recommandé)
-
-
+- **VCC**: 3.3V recommended.
 
 ## [0.6.0] - 2026-05-02
 
 ### Fixed
 
-🔄 Update
-Version actuelle conseillée : v0.6.0
-
-Dépendances désormais fixées pour une meilleure stabilité
-Amélioration notable par rapport à la version v0.5.2, notamment sur l’écosystème Embassy (embassy-time, embassy-sync)
-Suppression des plages de versions larges afin d’éviter le dependency hell
+- Narrowed dependency version requirements for improved stability and to avoid dependency conflicts.
+- Improved compatibility with the Embassy ecosystem (embassy-time and embassy-sync) compared with v0.5.2.
 
 ## [0.5.2] - 2026-04-26
 
 ### Changed
 
-#### 📦 Dépendances élargies pour une meilleure compatibilité
+#### 📦 Broader dependency requirements for better compatibility
 
 **embassy-time**: `>=0.3, <0.6`
-- Avant : version fixe `0.4.x`
-- **Raison** : Support de plusieurs versions mineures d'embassy-time, permettant aux utilisateurs d'utiliser des versions plus récentes (0.5.x) ou plus anciennes (0.3.x) selon leurs besoins
-- **Impact** : Meilleure flexibilité d'intégration dans les projets existants
+- Previously: fixed `0.4.x` version
+- **Reason**: Support several minor versions of embassy-time, allowing users to choose newer (0.5.x) or older (0.3.x) versions as needed
+- **Impact**: More flexible integration into existing projects
 
 **embassy-sync**: `>=0.4, <0.9`
-- Avant : version fixe `0.6.x`
-- **Raison** : Élargit la compatibilité avec les versions antérieures (0.4.x, 0.5.x) et futures (0.7.x, 0.8.x) d'embassy-sync
-- **Impact** : Les projets peuvent maintenant coexister avec différentes versions d'embassy-sync sans conflit de dépendances
+- Previously: fixed `0.6.x` version
+- **Reason**: Broaden compatibility with earlier (0.4.x, 0.5.x) and later (0.7.x, 0.8.x) versions of embassy-sync
+- **Impact**: Projects can use different versions of embassy-sync without dependency conflicts
 
 **embedded-hal**: `1.0`
-- Avant : version fixe `1.0.0`
-- **Raison** : Accepte toutes les versions mineures et patches de la version majeure 1.x, simplifiant la gestion des mises à jour non-breaking
-- **Impact** : Meilleure compatibilité avec l'écosystème Rust embarqué
+- Previously: fixed `1.0.0` version
+- **Reason**: Accept all minor and patch versions in the 1.x major version, simplifying non-breaking updates
+- **Impact**: Better compatibility with the embedded Rust ecosystem
 
-### 🎯 Objectif global
+### 🎯 Overall goal
 
-Élargissement des plages de versions pour:
-- ✅ **Réduire les conflits de dépendances** dans les projets complexes
-- ✅ **Augmenter la longévité** du support sans nécessiter de nouvelles versions du crate
-- ✅ **Faciliter l'adoption** dans des projets avec d'autres dépendances embassy
-- ✅ **Conserver la stabilité** grâce aux tests sur plusieurs versions
+Broader version requirements aim to:
+- ✅ **Reduce dependency conflicts** in complex projects
+- ✅ **Extend the lifetime of support** without requiring new crate releases
+- ✅ **Make adoption easier** in projects with other Embassy dependencies
+- ✅ **Maintain stability** through testing against multiple versions
 
-### ⚠️ Notes de compatibilité
+### ⚠️ Compatibility notes
 
-Les tests de stabilité ont été validés sur:
+Stability was validated against:
 - `embassy-time` 0.3.x, 0.4.x, 0.5.x
 - `embassy-sync` 0.4.x, 0.5.x, 0.6.x, 0.7.x, 0.8.x
-- `embedded-hal` 1.0.x (toutes versions mineures)
+- `embedded-hal` 1.0.x (all minor versions)
 
-**Les versions mineures et patches des dépendances ne doivent pas introduire de breaking changes** selon le Semantic Versioning, garantissant la compatibilité.
+**Minor and patch versions of dependencies should not introduce breaking changes**
+under Semantic Versioning, ensuring compatibility.
 
 ---
 
 ## [0.5.1] - 2024-XX-XX
 
 ### Fixed
-- Correction des conflits de structures EnvData lors de l'utilisation des signaux inter-tâches
-- Résolution des problèmes de typages critiques
-- Stabilisation du système de signaux async
+- Fixed `EnvData` structure conflicts when using inter-task signals
+- Resolved critical typing issues
+- Stabilized the async signal system
 
 ### Added
-- Module signals intégré pour la communication thread-safe entre tâches
-- Calibration optimisée pour RP2350 (Pico 2)
+- Built-in signals module for thread-safe communication between tasks
+- Optimized calibration for RP2350 (Pico 2)
 
 ---
 
 ## [0.5.0] - 2024-XX-XX
 
 ### Changed
-- Migration complète vers une architecture asynchrone native
-- Refonte du système de gestion des délais avec embassy-time
+- Complete migration to a native async architecture
+- Redesigned delay management using embassy-time
 
 ### Added
-- Support natif de embassy-sync pour la synchronisation inter-tâches
-- Calibration du seuil de détection pour RP2350
+- Native embassy-sync support for inter-task synchronization
+- Detection threshold calibration for RP2350
 
 ---
 
-## Versions dépréciées
+## Deprecated versions
 
-Les versions **0.1.x, 0.2.x, 0.3.x et 0.4.x** ne sont **plus maintenues** et présentent:
-- ❌ Conflits de structures EnvData
-- ❌ Problèmes de typages
-- ❌ Incompatibilités avec le système de signaux
-- ❌ Comportements instables en async
+Versions **0.1.x, 0.2.x, 0.3.x and 0.4.x** are **no longer maintained** and have:
+- ❌ `EnvData` structure conflicts
+- ❌ Typing issues
+- ❌ Signal system incompatibilities
+- ❌ Unstable async behavior
 
-**Migration requise** : Mettez à jour vers la version 0.5.1 ou supérieure.
+**Migration required**: Update to version 0.5.1 or later.
 
 ---
 
-## Format du Changelog
+## Changelog format
 
-Les changements futurs suivront ce format:
-- **Added** : Nouvelles fonctionnalités
-- **Changed** : Changements dans les fonctionnalités existantes
-- **Deprecated** : Fonctionnalités bientôt supprimées
-- **Removed** : Fonctionnalités supprimées
-- **Fixed** : Corrections de bugs
-- **Security** : Corrections de sécurité
+Future changes will follow this format:
+- **Added**: New features
+- **Changed**: Changes to existing features
+- **Deprecated**: Features to be removed soon
+- **Removed**: Removed features
+- **Fixed**: Bug fixes
+- **Security**: Security fixes

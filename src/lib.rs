@@ -3,23 +3,24 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-//! Driver async `no_std` pour le capteur AM2302 (DHT22).
-//! Compatible avec toutes les cartes Embassy via `embedded-hal` (pins)
-//! et `embassy-time` (délais précis).
+//! Async `no_std` driver for the AM2302 (DHT22) sensor.
+//! Uses `embedded-hal` for GPIO pins and Embassy time for delays.
+//! The default features select the upstream Embassy backends; RP2350 RISC-V
+//! builds can instead select `time-riscv` and `sync-riscv`.
 //!
-//! ## Calibration du seuil
+//! ## Threshold calibration
 //!
-//! Le DHT22 encode ses bits par la durée relative du signal haut :
-//! ~28 µs → bit `0`, ~70 µs → bit `1`. Cette crate mesure cette durée
-//! par **comptage d'itérations de boucle**. Le seuil dépend de la
-//! fréquence du MCU :
+//! The DHT22 encodes bits by the duration of the high signal:
+//! ~28 µs → bit `0`, ~70 µs → bit `1`. This crate measures that duration
+//! by **counting loop iterations**. The threshold depends on the MCU
+//! frequency and execution environment:
 //!
-//! | Carte                        | Fréquence | Constante               |
+//! | Board                        | Frequency | Constant                |
 //! |------------------------------|-----------|-------------------------|
 //! | Raspberry Pi Pico 2 (RP2350) | 150 MHz   | [`PICO2_BIT_THRESHOLD`] |
 //! | Raspberry Pi Pico (RP2040)   | 125 MHz   | [`PICO_BIT_THRESHOLD`]  |
 //!
-//! ## Exemple — Embassy RP2350
+//! ## Example — Embassy RP2350
 //!
 //! ```rust,ignore
 //! use embassy_rp::gpio::Flex;
@@ -37,49 +38,76 @@
 //! }
 //! ```
 
+
+// ============================================================
+// EMBASSY TIME BACKEND SELECTION
+// ============================================================
+
+// RISC-V: expose embassy-time-riscv under the standard crate name.
+#[cfg(feature = "time-riscv")]
+extern crate embassy_time_riscv as embassy_time;
+
+// Prevent selecting both backends simultaneously.
+#[cfg(all(feature = "time-upstream", feature = "time-riscv"))]
+compile_error!(
+    "Features \"time-upstream\" and \"time-riscv\" are mutually exclusive."
+);
+
+// Require exactly one backend.
+#[cfg(not(any(feature = "time-upstream", feature = "time-riscv")))]
+compile_error!(
+    "Select one Embassy time backend: \"time-upstream\" or \"time-riscv\"."
+);
+
+#[cfg(feature = "sync-upstream")]
+extern crate embassy_sync;
+
+#[cfg(feature = "sync-riscv")]
+extern crate embassy_sync_riscv as embassy_sync;
+
 pub mod signals;
 
 use embassy_time::{Duration, Timer};
 use embedded_hal::digital::{InputPin, OutputPin};
 
-/// Seuil calibré pour le **Raspberry Pi Pico 2 (RP2350)** à 150 MHz.
+/// Threshold calibrated for the **Raspberry Pi Pico 2 (RP2350)** at 150 MHz.
 pub const PICO2_BIT_THRESHOLD: u32 = 40;
 
-/// Seuil calibré pour le **Raspberry Pi Pico (RP2040)** à 125 MHz.
+/// Threshold calibrated for the **Raspberry Pi Pico (RP2040)** at 125 MHz.
 pub const PICO_BIT_THRESHOLD: u32 = 33;
 
-/// Données environnementales lues depuis le capteur AM2302.
+/// Environmental data read from the AM2302 sensor.
 #[derive(Clone, Copy, Debug)]
 pub struct EnvData {
-    /// Température en °C. Peut être négative (bit de signe DHT22).
+    /// Temperature in °C. May be negative (DHT22 sign bit).
     pub temp: f32,
-    /// Humidité relative en %, dans la plage `[0.0, 100.0]`.
+    /// Relative humidity in %, in the range `[0.0, 100.0]`.
     pub hum: f32,
 }
 
-/// Erreurs possibles lors de la lecture du capteur AM2302.
+/// Possible errors when reading the AM2302 sensor.
 #[derive(Debug, PartialEq)]
 pub enum Am2302Error<E> {
-    /// Timeout pendant le handshake ou la lecture des bits.
+    /// Timeout during the handshake or bit reading.
     Timeout,
-    /// Checksum invalide  données corrompues ou transmission incomplète.
+    /// Invalid checksum: corrupted data or incomplete transmission.
     ChecksumMismatch,
-    /// Erreur matérielle retournée par le HAL GPIO.
+    /// Hardware error returned by the GPIO HAL.
     Gpio(E),
 }
 
-/// Lit une mesure depuis le capteur AM2302.
+/// Reads a measurement from the AM2302 sensor.
 ///
 /// # Arguments
 ///
-/// * `pin`            broche GPIO implémentant [`InputPin`] + [`OutputPin`]
-///   (ex : `embassy_rp::gpio::Flex`, `embassy_stm32::gpio::Flex`, etc.)
-/// * `bit_threshold`  seuil de comptage pour distinguer bit `0` et bit `1`
+/// * `pin` - GPIO pin implementing [`InputPin`] and [`OutputPin`]
+///   (e.g. `embassy_rp::gpio::Flex`, `embassy_stm32::gpio::Flex`)
+/// * `bit_threshold` - count threshold for distinguishing bit `0` from bit `1`
 ///
-/// # Retour
+/// # Returns
 ///
-/// `Ok(EnvData)` si la lecture et le checksum sont valides,
-/// `Err(Am2302Error)` sinon.
+/// `Ok(EnvData)` if the reading and checksum are valid,
+/// `Err(Am2302Error)` otherwise.
 pub async fn am2302_read<P, E>(
     pin: &mut P,
     bit_threshold: u32,
@@ -87,7 +115,7 @@ pub async fn am2302_read<P, E>(
 where
     P: InputPin<Error = E> + OutputPin<Error = E>,
 {
-    // 1. SIGNAL DE START 20 ms à l'état bas
+    // 1. START SIGNAL: 20 ms low
     pin.set_low().map_err(Am2302Error::Gpio)?;
     Timer::after(Duration::from_millis(20)).await;
     pin.set_high().map_err(Am2302Error::Gpio)?;
@@ -109,7 +137,7 @@ where
         if timeout > 10_000 { return Err(Am2302Error::Timeout); }
     }
 
-    // 3. LECTURE DES 40 BITS
+    // 3. READ 40 BITS
     let mut data = [0u8; 5];
 
     for i in 0..40usize {
@@ -130,7 +158,7 @@ where
         }
     }
 
-    // 4. VALIDATION DU CHECKSUM
+    // 4. VALIDATE CHECKSUM
     let checksum = data[0]
         .wrapping_add(data[1])
         .wrapping_add(data[2])
@@ -140,7 +168,7 @@ where
         return Err(Am2302Error::ChecksumMismatch);
     }
 
-    // 5. DÉCODAGE
+    // 5. DECODE
     let hum = (((data[0] as u16) << 8) | data[1] as u16) as f32 / 10.0;
     let mut temp = ((((data[2] & 0x7F) as u16) << 8) | data[3] as u16) as f32 / 10.0;
     if data[2] & 0x80 != 0 { temp = -temp; }

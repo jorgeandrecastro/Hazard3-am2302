@@ -1,21 +1,21 @@
 // Copyright (C) 2026 Jorge Andre Castro
 
-//! Signal global portant la dernière mesure publiée par [`crate::am2302_read`].
+//! Global signal carrying the latest measurement published by [`crate::am2302_read`].
 //!
-//! ## Utilisation
+//! ## Usage
 //!
-//! Le signal [`ENV_SIGNAL`] est un canal "last-value" : seule la dernière
-//! mesure est conservée. Si personne ne consomme les données entre deux
-//! lectures, l'ancienne valeur est écrasée.
+//! [`ENV_SIGNAL`] is a last-value channel: only the latest measurement is
+//! retained. If no one consumes the data between readings, the previous
+//! value is overwritten.
 //!
 //! ```rust,ignore
 //! use embassy_am2302::signals::ENV_SIGNAL;
 //!
 //! #[embassy_executor::task]
-//! async fn afficher_env() {
+//! async fn display_env() {
 //!     loop {
 //!         let data = ENV_SIGNAL.wait().await;
-//!         defmt::info!("Temp: {}°C  Humidité: {}%", data.temp, data.hum);
+//!         defmt::info!("Temp: {}°C  Humidity: {}%", data.temp, data.hum);
 //!     }
 //! }
 //! ```
@@ -23,13 +23,13 @@
 use crate::EnvData;
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
 
-/// Signal global portant la dernière mesure publiée par [`crate::am2302_read`].
+/// Global signal carrying the latest measurement published by [`crate::am2302_read`].
 ///
-/// Utilise un mutex section critique (`CriticalSectionRawMutex`),
-/// compatible avec les environnements sans OS (bare-metal, `no_std`).
+/// Uses a critical-section mutex (`CriticalSectionRawMutex`), compatible with
+/// environments without an OS (bare-metal, `no_std`).
 ///
-/// # Comportement
+/// # Behavior
 ///
-/// - `signal()` — publie une nouvelle mesure (écrase la précédente si non lue)
-/// - `wait()`   — attend de manière asynchrone la prochaine mesure disponible
+/// - `signal()` — publishes a new measurement (overwrites the previous unread value)
+/// - `wait()` — asynchronously waits for the next available measurement
 pub static ENV_SIGNAL: Signal<CriticalSectionRawMutex, EnvData> = Signal::new();
