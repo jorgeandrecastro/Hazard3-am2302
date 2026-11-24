@@ -9,7 +9,7 @@
 //! value is overwritten.
 //!
 //! ```rust,ignore
-//! use embassy_am2302::signals::ENV_SIGNAL;
+//! use hazard3_am2302::signals::ENV_SIGNAL;
 //!
 //! #[embassy_executor::task]
 //! async fn display_env() {
@@ -21,7 +21,7 @@
 //! ```
 
 use crate::EnvData;
-use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
+use hazard3_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
 
 /// Global signal carrying the latest measurement published by [`crate::am2302_read`].
 ///

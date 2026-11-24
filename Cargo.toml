@@ -1,14 +1,14 @@
 [package]
-name          = "embassy-am2302"
+name          = "hazard3-am2302"
 version       = "0.8.0"
 edition       = "2024"
 authors       = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
 license       = "MIT OR Apache-2.0"
 description   = "Async no_std driver for the AM2302 (DHT22) sensor, based on Embassy."
-repository    = "https://github.com/jorgeandrecastro/embassy-am2302"
-documentation = "https://docs.rs/embassy-am2302"
+repository    = "https://github.com/jorgeandrecastro/hazard3-am2302"
+documentation = "https://docs.rs/hazard3-am2302"
 readme        = "README.md"
-keywords      = ["embassy", "am2302", "dht22", "no-std", "embedded"]
+keywords      = ["hazard3", "am2302", "dht22", "no-std", "embedded"]
 categories    = ["embedded", "no-std", "hardware-support"]
 
 build        = false
@@ -19,7 +19,7 @@ autotests    = false
 autobenches  = false
 
 [lib]
-name = "embassy_am2302"
+name = "hazard3_am2302"
 path = "src/lib.rs"
 
 [features]
@@ -29,8 +29,8 @@ time-upstream = ["dep:embassy-time"]
 sync-upstream = ["dep:embassy-sync"]
 
 # RP2350 Hazard3 RISC-V: custom Embassy fork
-time-riscv = ["dep:embassy-time-riscv", "dep:embassy-time-driver-riscv"]
-sync-riscv = ["dep:embassy-sync-riscv"]
+time-riscv = ["dep:hazard3-time", "dep:hazard3-time-driver"]
+sync-riscv = ["dep:hazard3-sync"]
 
 [dependencies]
 embedded-hal-async = "1.0"
@@ -40,15 +40,14 @@ embassy-time = {
     optional = true,
     default-features = false
 }
-
-embassy-time-riscv = {
-    package = "embassy-time-riscv",
+hazard3-time= {
+    package = "hazard3-time",
     version = "0.1",
     optional = true,
     default-features = false
 }
 
-embassy-time-driver-riscv = {
+hazard3-time-driver= {
     version = "0.1",
     optional = true,
     default-features = false
@@ -60,8 +59,8 @@ embassy-sync = {
     default-features = false
 }
 
-embassy-sync-riscv = {
-    package = "embassy-sync-riscv",
+hazard3-sync= {
+    package = "hazard3-sync",
     version = "0.1",
     optional = true,
     default-features = false

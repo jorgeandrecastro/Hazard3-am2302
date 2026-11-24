@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for RP2350 Hazard3 RISC-V through the `time-riscv` and `sync-riscv` features.
 - Feature selection for upstream Embassy time and sync backends.
 
+### Changed
+
+- Renamed the crate from `embassy-am2302` to `hazard3-am2302`.
+
 ## [0.6.1] - 2026-05-02
 
 ### Security

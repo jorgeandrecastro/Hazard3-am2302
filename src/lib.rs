@@ -4,7 +4,7 @@
 #![forbid(unsafe_code)]
 
 //! Async `no_std` driver for the AM2302 (DHT22) sensor.
-//! Uses `embedded-hal` for GPIO pins and Embassy time for delays.
+//! Uses `embedded-hal` for GPIO pins and the selected time backend for delays.
 //! The default features select the upstream Embassy backends; RP2350 RISC-V
 //! builds can instead select `time-riscv` and `sync-riscv`.
 //!
@@ -24,7 +24,7 @@
 //!
 //! ```rust,ignore
 //! use embassy_rp::gpio::Flex;
-//! use embassy_am2302::{am2302_read, PICO2_BIT_THRESHOLD};
+//! use hazard3_am2302::{am2302_read, PICO2_BIT_THRESHOLD};
 //!
 //! #[embassy_executor::task]
 //! async fn sensor_task(mut pin: Flex<'static>) {
@@ -38,37 +38,34 @@
 //! }
 //! ```
 
-
 // ============================================================
-// EMBASSY TIME BACKEND SELECTION
+// TIME BACKEND SELECTION
 // ============================================================
 
-// RISC-V: expose embassy-time-riscv under the standard crate name.
 #[cfg(feature = "time-riscv")]
-extern crate embassy_time_riscv as embassy_time;
+extern crate hazard3_time;
+
+#[cfg(feature = "time-upstream")]
+extern crate embassy_time as hazard3_time;
 
 // Prevent selecting both backends simultaneously.
 #[cfg(all(feature = "time-upstream", feature = "time-riscv"))]
-compile_error!(
-    "Features \"time-upstream\" and \"time-riscv\" are mutually exclusive."
-);
+compile_error!("Features \"time-upstream\" and \"time-riscv\" are mutually exclusive.");
 
 // Require exactly one backend.
 #[cfg(not(any(feature = "time-upstream", feature = "time-riscv")))]
-compile_error!(
-    "Select one Embassy time backend: \"time-upstream\" or \"time-riscv\"."
-);
+compile_error!("Select one Embassy time backend: \"time-upstream\" or \"time-riscv\".");
 
 #[cfg(feature = "sync-upstream")]
-extern crate embassy_sync;
+extern crate embassy_sync as hazard3_sync;
 
 #[cfg(feature = "sync-riscv")]
-extern crate embassy_sync_riscv as embassy_sync;
+extern crate hazard3_sync;
 
 pub mod signals;
 
-use embassy_time::{Duration, Timer};
 use embedded_hal::digital::{InputPin, OutputPin};
+use hazard3_time::{Duration, Timer};
 
 /// Threshold calibrated for the **Raspberry Pi Pico 2 (RP2350)** at 150 MHz.
 pub const PICO2_BIT_THRESHOLD: u32 = 40;
@@ -108,10 +105,7 @@ pub enum Am2302Error<E> {
 ///
 /// `Ok(EnvData)` if the reading and checksum are valid,
 /// `Err(Am2302Error)` otherwise.
-pub async fn am2302_read<P, E>(
-    pin: &mut P,
-    bit_threshold: u32,
-) -> Result<EnvData, Am2302Error<E>>
+pub async fn am2302_read<P, E>(pin: &mut P, bit_threshold: u32) -> Result<EnvData, Am2302Error<E>>
 where
     P: InputPin<Error = E> + OutputPin<Error = E>,
 {
@@ -124,17 +118,23 @@ where
     let mut timeout = 0u32;
     while pin.is_high().map_err(Am2302Error::Gpio)? {
         timeout += 1;
-        if timeout > 10_000 { return Err(Am2302Error::Timeout); }
+        if timeout > 10_000 {
+            return Err(Am2302Error::Timeout);
+        }
     }
     timeout = 0;
     while pin.is_low().map_err(Am2302Error::Gpio)? {
         timeout += 1;
-        if timeout > 10_000 { return Err(Am2302Error::Timeout); }
+        if timeout > 10_000 {
+            return Err(Am2302Error::Timeout);
+        }
     }
     timeout = 0;
     while pin.is_high().map_err(Am2302Error::Gpio)? {
         timeout += 1;
-        if timeout > 10_000 { return Err(Am2302Error::Timeout); }
+        if timeout > 10_000 {
+            return Err(Am2302Error::Timeout);
+        }
     }
 
     // 3. READ 40 BITS
@@ -144,13 +144,17 @@ where
         timeout = 0;
         while pin.is_low().map_err(Am2302Error::Gpio)? {
             timeout += 1;
-            if timeout > 10_000 { return Err(Am2302Error::Timeout); }
+            if timeout > 10_000 {
+                return Err(Am2302Error::Timeout);
+            }
         }
 
         let mut high_count = 0u32;
         while pin.is_high().map_err(Am2302Error::Gpio)? {
             high_count += 1;
-            if high_count > bit_threshold * 5 { break; }
+            if high_count > bit_threshold * 5 {
+                break;
+            }
         }
 
         if high_count > bit_threshold {
@@ -171,7 +175,9 @@ where
     // 5. DECODE
     let hum = (((data[0] as u16) << 8) | data[1] as u16) as f32 / 10.0;
     let mut temp = ((((data[2] & 0x7F) as u16) << 8) | data[3] as u16) as f32 / 10.0;
-    if data[2] & 0x80 != 0 { temp = -temp; }
+    if data[2] & 0x80 != 0 {
+        temp = -temp;
+    }
 
     Ok(EnvData { temp, hum })
 }

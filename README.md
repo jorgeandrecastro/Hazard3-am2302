@@ -1,13 +1,12 @@
-# embassy-am2302 (v0.8.0) 🦅
+# hazard3-am2302 (v0.8.0) 🦅
 
-[![Crates.io](https://img.shields.io/crates/v/embassy-am2302.svg)](https://crates.io/crates/embassy-am2302)
-[![Documentation](https://docs.rs/embassy-am2302/badge.svg)](https://docs.rs/embassy-am2302)
+[![Crates.io](https://img.shields.io/crates/v/hazard3-am2302.svg)](https://crates.io/crates/hazard3-am2302)
+[![Documentation](https://docs.rs/hazard3-am2302/badge.svg)](https://docs.rs/hazard3-am2302)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
 Async `no_std` driver for the AM2302 (DHT22) temperature and humidity sensor.
 
-Designed for the Embassy ecosystem (embassy-time and embassy-sync), with support
-for RP2350 RISC-V backends.
+Supports the upstream Embassy ecosystem with RP2350 Hazard3 RISC-V backends.
 
 ## ⚠️ Deprecated versions
 
@@ -45,7 +44,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the history of changes, improvements and fi
 
 ```toml
 [dependencies]
-embassy-am2302 = "0.8.0"
+hazard3-am2302 = "0.8.0"
 embassy-time  = "0.5" 
 embassy-sync  = "0.8" 
 embedded-hal  = "1.0"  
@@ -56,7 +55,7 @@ RP2350 RISC-V, disable the defaults and select the RISC-V backends instead:
 
 ```toml
 [dependencies]
-embassy-am2302 = { version = "0.8.0", default-features = false, features = ["time-riscv", "sync-riscv"] }
+hazard3-am2302 = { version = "0.8.0", default-features = false, features = ["time-riscv", "sync-riscv"] }
 ```
 
 Select one time backend and one sync backend; do not enable an upstream
@@ -94,8 +93,8 @@ use core::fmt::Write;
 use heapless::String;
 
 // Use the driver and the global signal
-use embassy_am2302::{am2302_read, EnvData};
-use embassy_am2302::signals::ENV_SIGNAL;
+use hazard3_am2302::{am2302_read, EnvData};
+use hazard3_am2302::signals::ENV_SIGNAL;
 
 #[embassy_executor::task]
 async fn sensor_task(mut pin: Flex<'static>) {
