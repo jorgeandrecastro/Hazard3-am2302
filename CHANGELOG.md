@@ -5,12 +5,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0]
+
+### Added
+
+- An ARM configuration using Embassy, selected exclusively with the `arm`
+  feature.
+- A RISC-V configuration using Hazard3, selected exclusively with the `riscv`
+  feature.
+
+### Changed
+
+- The default backend is now the Hazard3 async backend for RISC-V. ARM users
+  should disable default features and select `arm`.
+- Hazard3 support is for RISC-V and is not restricted to the
+  Raspberry Pi Pico 2 or RP2350. The Pico threshold constants remain
+  board-specific calibration values.
+- The `riscv` and `arm` configurations are mutually exclusive and must not be
+  enabled together.
+
 ## [0.8.0]
 
 ### Added
 
-- Support for RP2350 Hazard3 RISC-V through the `time-riscv` and `sync-riscv` features.
-- Feature selection for upstream Embassy time and sync backends.
+- Initial Hazard3 async backend support for RISC-V through the `time-riscv` and
+  `sync-riscv` features.
+- Feature selection for the upstream Embassy time and sync backends.
 
 ### Changed
 

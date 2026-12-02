@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Jorge Andre Castro
 
 //! Global signal carrying the latest measurement published by [`crate::am2302_read`].
+//! The sync backend is selected with the crate's `riscv` or `arm` feature;
+//! see the crate-level documentation for target setup.
 //!
 //! ## Usage
 //!
@@ -20,8 +22,14 @@
 //! }
 //! ```
 
+#[cfg(feature = "sync-riscv")]
+use hazard3_sync as selected_sync;
+
+#[cfg(feature = "sync-arm")]
+use embassy_sync as selected_sync;
+
 use crate::EnvData;
-use hazard3_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
+use selected_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
 
 /// Global signal carrying the latest measurement published by [`crate::am2302_read`].
 ///

@@ -1,4 +1,4 @@
-# hazard3-am2302 (v0.8.0) 🦅
+# hazard3-am2302 (v0.9.0) 🦅
 
 [![Crates.io](https://img.shields.io/crates/v/hazard3-am2302.svg)](https://crates.io/crates/hazard3-am2302)
 [![Documentation](https://docs.rs/hazard3-am2302/badge.svg)](https://docs.rs/hazard3-am2302)
@@ -6,7 +6,16 @@
 
 Async `no_std` driver for the AM2302 (DHT22) temperature and humidity sensor.
 
-Supports the upstream Embassy ecosystem with RP2350 Hazard3 RISC-V backends.
+The crate provides two mutually exclusive target configurations:
+
+- **RISC-V + Hazard3:** the default configuration, using
+  `hazard3-time` and `hazard3-sync`.
+- **ARM + Embassy:** an explicit configuration, using upstream `embassy-time`
+  and `embassy-sync`.
+
+Do not enable both configurations in the same build. The `riscv` and `arm`
+features are alternatives, as are their individual `time-*` and `sync-*`
+features.
 
 ## ⚠️ Deprecated versions
 
@@ -28,38 +37,49 @@ See [CHANGELOG.md](CHANGELOG.md) for the history of changes, improvements and fi
 
 ## Features
 
-- **Async API**: Uses Embassy time for the start signal; sensor pulses are read by polling.
+- **Async API**: Uses the active configuration's timer for the start signal;
+  sensor pulses are read by polling.
 
-- **RP2350 calibration**: Thresholds adapted to processor speed, including for Pico 2.
+- **Configurable bit threshold**: Calibrate pulse detection for the target MCU
+  and execution environment. The provided Pico constants are board-specific
+  calibration values, not a limit on supported hardware.
 
 - **Inter-task decoupling**: Built-in signals module for thread-safe communication between tasks.
 
 - **Zero allocation**: Suitable for bare-metal systems.
 
-- **RISC-V support**: Optional Embassy backends for RP2350 Hazard3.
+- **RISC-V support**: Hazard3 async time and sync backends.
+
+- **ARM support**: Embassy time and sync backends.
 
 ----
 
 ## Installation
 
-```toml
-[dependencies]
-hazard3-am2302 = "0.8.0"
-embassy-time  = "0.5" 
-embassy-sync  = "0.8" 
-embedded-hal  = "1.0"  
-```
-
-The default features use the upstream Embassy time and sync backends. For
-RP2350 RISC-V, disable the defaults and select the RISC-V backends instead:
+For a RISC-V target using the Hazard3 async backend (the default):
 
 ```toml
 [dependencies]
-hazard3-am2302 = { version = "0.8.0", default-features = false, features = ["time-riscv", "sync-riscv"] }
+hazard3-am2302 = "0.9"
 ```
 
-Select one time backend and one sync backend; do not enable an upstream
-backend together with its RISC-V counterpart.
+For an ARM target using Embassy:
+
+```toml
+[dependencies]
+hazard3-am2302 = { version = "0.9", default-features = false, features = ["arm"] }
+```
+
+The `riscv` feature is the complete RISC-V configuration:
+
+- `riscv` = `time-riscv` + `sync-riscv`
+
+The `arm` feature is the complete ARM configuration:
+
+- `arm` = `time-arm` + `sync-arm`
+
+Never combine `riscv` or `time-riscv` or `sync-riscv` with `arm`,
+`time-arm`, or `sync-arm`.
 ----
 
 ## Threshold constants (calibration)
@@ -67,73 +87,22 @@ backend together with its RISC-V counterpart.
 The DHT22 encodes data using pulse durations. Processor speed and the execution
 environment influence the loop count, so calibrate the threshold for your setup:
 
-| Constant | Board | Frequency | Threshold |
-|-----------|-------|-----------|-----------------|
-| `PICO2_BIT_THRESHOLD` | Raspberry Pi Pico 2 | 150 MHz | 40 |
-| `PICO_BIT_THRESHOLD` | Raspberry Pi Pico | 125 MHz | 33 |
+| Constant | Calibration board | Frequency | Threshold |
+|-----------|-------------------|-----------|-----------|
+| `PICO2_BIT_THRESHOLD` | Raspberry Pi Pico 2 (RP2350) | 150 MHz | 40 |
+| `PICO_BIT_THRESHOLD` | Raspberry Pi Pico (RP2040) | 125 MHz | 33 |
 
-**Note**: Longer cables may require a higher threshold.
+These constants are starting points for those boards only. Other MCUs and
+execution environments need a threshold calibrated for their own timing.
+Longer cables may also require a higher threshold.
+
 
 ---
 
-## Complete example: LCD and sensor integration
+## Wiring (RP2350 example)
 
-The following example coordinates the sensor and an HD44780 LCD using Embassy tasks.
-
-```rust
-#![no_std]
-#![no_main]
-
-use embassy_executor::Spawner;
-use embassy_rp::gpio::{Flex, Pull};
-use embassy_rp::i2c::{Config as I2cConfig, I2c};
-use embassy_time::{Delay, Duration, Timer};
-use hd44780_i2c_nostd::LcdI2c;
-use core::fmt::Write;
-use heapless::String;
-
-// Use the driver and the global signal
-use hazard3_am2302::{am2302_read, EnvData};
-use hazard3_am2302::signals::ENV_SIGNAL;
-
-#[embassy_executor::task]
-async fn sensor_task(mut pin: Flex<'static>) {
-    loop {
-        // Example threshold; calibrate it for your setup
-        match am2302_read(&mut pin, 120).await { 
-            Ok(data) => ENV_SIGNAL.signal(data),
-            Err(_)   => ENV_SIGNAL.signal(EnvData { temp: 999.0, hum: 0.0 }),
-        }
-        Timer::after(Duration::from_millis(2500)).await;
-    }
-}
-
-#[embassy_executor::task]
-async fn display_task(mut lcd: LcdI2c<I2c<'static, embassy_rp::peripherals::I2C0, embassy_rp::i2c::Async>>) {
-    let mut delay = Delay;
-    lcd.init(&mut delay).await.ok();
-    lcd.set_backlight(true).ok();
-
-    loop {
-        let data = ENV_SIGNAL.wait().await; // Wait for a measurement from sensor_task
-        let _ = lcd.clear(&mut delay).await;
-        
-        let mut s: String<16> = String::new();
-        if data.temp > 500.0 {
-            write!(lcd, "SENSOR ERROR").ok();
-        } else {
-            write!(s, "T: {:.1} C", data.temp).ok();
-            lcd.set_cursor(0, 0, &mut delay).await.ok();
-            lcd.write_str(s.as_str(), &mut delay).await.ok();
-        }
-    }
-}
-```
----
-
-## Wiring (RP2350a example)
-
-To avoid sensor errors (represented by 999.0 in the example), use the following wiring:
+This is one wiring example for an RP2350 board; it is not a hardware
+requirement for the driver:
 
 - **VCC**: 3.3V (recommended).
 - **DATA**: GP22 (physical pin 29).
@@ -156,19 +125,22 @@ The built-in `ENV_SIGNAL` decouples tasks:
 
 ## Build targets
 
-RISC-V RP2350:
+RISC-V with the Hazard3 async backend:
 
 ```sh
 cargo check \
   --target riscv32imac-unknown-none-elf \
   --no-default-features \
-  --features time-riscv,sync-riscv
+  --features riscv
 ```
 
-ARM Cortex-M:
+ARM Cortex-M with Embassy:
 
 ```sh
-cargo check --target thumbv7em-none-eabihf
+cargo check \
+  --target thumbv7em-none-eabihf \
+  --no-default-features \
+  --features arm
 ```
 
 ## 🛡️ License

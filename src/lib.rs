@@ -5,22 +5,31 @@
 
 //! Async `no_std` driver for the AM2302 (DHT22) sensor.
 //! Uses `embedded-hal` for GPIO pins and the selected time backend for delays.
-//! The default features select the upstream Embassy backends; RP2350 RISC-V
-//! builds can instead select `time-riscv` and `sync-riscv`.
+//! Choose exactly one of these mutually exclusive configurations:
+//!
+//! - RISC-V: the default `riscv` feature uses `hazard3-time` and
+//!   `hazard3-sync`.
+//! - ARM: disable default features and select `arm`, which uses upstream
+//!   `embassy-time` and `embassy-sync`.
+//!
+//! Do not enable a RISC-V feature together with an ARM feature.
 //!
 //! ## Threshold calibration
 //!
 //! The DHT22 encodes bits by the duration of the high signal:
 //! ~28 µs → bit `0`, ~70 µs → bit `1`. This crate measures that duration
 //! by **counting loop iterations**. The threshold depends on the MCU
-//! frequency and execution environment:
+//! frequency and execution environment. The constants below are calibrated
+//! for these Raspberry Pi boards only; other targets need their own threshold:
 //!
 //! | Board                        | Frequency | Constant                |
 //! |------------------------------|-----------|-------------------------|
 //! | Raspberry Pi Pico 2 (RP2350) | 150 MHz   | [`PICO2_BIT_THRESHOLD`] |
 //! | Raspberry Pi Pico (RP2040)   | 125 MHz   | [`PICO_BIT_THRESHOLD`]  |
 //!
-//! ## Example — Embassy RP2350
+//! ## ARM example — Embassy configuration
+//!
+//! Build with `--no-default-features --features arm`.
 //!
 //! ```rust,ignore
 //! use embassy_rp::gpio::Flex;
@@ -38,34 +47,23 @@
 //! }
 //! ```
 
-// ============================================================
-// TIME BACKEND SELECTION
-// ============================================================
+// Backend configuration: never enable an RISC-V and an ARM feature together.
+
+#[cfg(all(feature = "time-riscv", feature = "time-arm"))]
+compile_error!("Features \"time-riscv\" and \"time-arm\" are mutually exclusive.");
+
+#[cfg(all(feature = "sync-riscv", feature = "sync-arm"))]
+compile_error!("Features \"sync-riscv\" and \"sync-arm\" are mutually exclusive.");
 
 #[cfg(feature = "time-riscv")]
-extern crate hazard3_time;
+use hazard3_time::{Duration, Timer};
 
-#[cfg(feature = "time-upstream")]
-extern crate embassy_time as hazard3_time;
-
-// Prevent selecting both backends simultaneously.
-#[cfg(all(feature = "time-upstream", feature = "time-riscv"))]
-compile_error!("Features \"time-upstream\" and \"time-riscv\" are mutually exclusive.");
-
-// Require exactly one backend.
-#[cfg(not(any(feature = "time-upstream", feature = "time-riscv")))]
-compile_error!("Select one Embassy time backend: \"time-upstream\" or \"time-riscv\".");
-
-#[cfg(feature = "sync-upstream")]
-extern crate embassy_sync as hazard3_sync;
-
-#[cfg(feature = "sync-riscv")]
-extern crate hazard3_sync;
+#[cfg(feature = "time-arm")]
+use embassy_time::{Duration, Timer};
 
 pub mod signals;
 
 use embedded_hal::digital::{InputPin, OutputPin};
-use hazard3_time::{Duration, Timer};
 
 /// Threshold calibrated for the **Raspberry Pi Pico 2 (RP2350)** at 150 MHz.
 pub const PICO2_BIT_THRESHOLD: u32 = 40;
